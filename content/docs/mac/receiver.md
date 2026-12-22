@@ -1,7 +1,7 @@
 ---
 title: A spare Mac as the display
 nav: Mac receiver
-description: Install OpenDisplay Receiver (macOS 12 or later) on a spare Mac so another Mac extends onto it over WiFi or a direct cable, then name it, go full screen, set its size, and know how it sleeps and shuts down.
+description: Install OpenDisplay Receiver (macOS 11 or later) on a spare Mac so another Mac extends onto it over WiFi or a direct cable, then name it, go full screen, set its size, and know how it sleeps and shuts down.
 order: 4
 updated: 2026-12-14
 ---
@@ -10,7 +10,7 @@ updated: 2026-12-14
 Mac running [OpenDisplay](/docs/mac/install/). It shows up on the sending
 Mac like an iPad would and becomes a real extended Retina display.
 
-It needs only **macOS 12 Monterey** or later, so Macs from around 2015 on
+It needs only **macOS 11 Big Sur** or later, so Macs from around 2013 on
 qualify, even though the sending Mac needs macOS 14.
 
 ## Install
