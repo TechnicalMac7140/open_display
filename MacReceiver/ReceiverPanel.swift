@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 // MARK: - Receiver panel (issues #82/#17)
@@ -30,30 +31,31 @@ struct ReceiverSections: View {
                 get: { sharedInput },
                 set: { on in
                     if !on, controller.sharedInputOffNeedsConfirmation {
-                        confirmingSharedInputOff = true
+                        if #available(macOS 12, *) {
+                            confirmingSharedInputOff = true
+                        } else {
+                            // macOS 11 has no SwiftUI alert with a binding; ask
+                            // with NSAlert and only then flip the switch.
+                            if confirmTurningOffSharedInput() { sharedInput = false }
+                        }
                     } else {
                         sharedInput = on
                     }
                 }))
                 .onChange(of: sharedInput) { controller.sharedInputChanged($0) }
-                .alert("Turn off Shared mouse and keyboard?", isPresented: $confirmingSharedInputOff) {
-                    Button("Turn Off", role: .destructive) { sharedInput = false }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text("You are using the other Mac's mouse and keyboard right now. With this off they stop working here, and turning it on again takes a mouse or keyboard connected to this Mac.")
-                }
+                .turnOffSharedInputAlert(isPresented: $confirmingSharedInputOff) { sharedInput = false }
             if sharedInput {
                 // The same row the sending Mac shows for its permissions.
                 let granted = !controller.sharedInputNeedsPermission
                 HStack(alignment: .firstTextBaseline) {
                     Image(systemName: granted ? "checkmark.circle.fill" : "xmark.circle.fill")
-                        .foregroundStyle(granted ? .green : .red)
+                        .foregroundColor(granted ? .green : .red)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Accessibility")
                         if !granted {
                             Text("Required for the other Mac's mouse and keyboard to work here.")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundColor(.secondary)
                         }
                     }
                     Spacer()
@@ -80,7 +82,8 @@ struct ReceiverSections: View {
             SectionFooter("FPS, bitrate, frame timing, and latency graphs at the bottom of the video window while streaming — the same HUD the iPhone app has.")
         }
 
-        Section("How to connect") {
+        // Section("Title") is macOS 12; header: Text is the macOS 11 form.
+        Section(header: Text("How to connect")) {
             // OpenDisplay's own mark. (The symbol that was here,
             // "macbook.and.macbook", is missing on macOS 13: no icon.)
             ConnectStep("Install and open OpenDisplay on the device whose screen you want to extend.") {
@@ -144,7 +147,7 @@ private struct ReceiverStatusSection: View {
     let controller: ReceiverController
 
     var body: some View {
-        Section("This Mac as a display") {
+        Section(header: Text("This Mac as a display")) {
             HStack(alignment: .firstTextBaseline) {
                 Circle()
                     .fill(receiver.connected ? Color.green : Color.orange)
@@ -156,7 +159,7 @@ private struct ReceiverStatusSection: View {
                     Text(receiver.connected || receiver.status != "Ready to connect"
                          ? receiver.status : "Listening on port 9000")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundColor(.secondary)
                 }
                 Spacer()
                 if controller.streaming {
@@ -166,7 +169,7 @@ private struct ReceiverStatusSection: View {
                 }
             }
             if receiver.videoSize != .zero {
-                // Not LabeledContent: that is macOS 13, the app runs on 12.
+                // Not LabeledContent: that is macOS 13, the app runs on 11.
                 HStack {
                     Text("Stream")
                     Spacer()
@@ -177,7 +180,7 @@ private struct ReceiverStatusSection: View {
             if let message = peerMessage {
                 Label(message, systemImage: "exclamationmark.triangle")
                     .font(.caption)
-                    .foregroundStyle(.orange)
+                    .foregroundColor(.orange)
             }
         }
     }
@@ -191,6 +194,41 @@ private struct ReceiverStatusSection: View {
         case nil: return nil
         }
     }
+}
+
+/// The "turn off Shared mouse and keyboard?" text, shared by the SwiftUI
+/// alert (macOS 12+) and the NSAlert fallback (macOS 11).
+private let sharedInputOffMessage = "You are using the other Mac's mouse and keyboard right now. With this off they stop working here, and turning it on again takes a mouse or keyboard connected to this Mac."
+
+private extension View {
+    /// `.alert` with a binding is macOS 12; on macOS 11 the caller shows
+    /// `confirmTurningOffSharedInput()` instead, so this adds nothing there.
+    @ViewBuilder
+    func turnOffSharedInputAlert(isPresented: Binding<Bool>,
+                                 onConfirm: @escaping () -> Void) -> some View {
+        if #available(macOS 12, *) {
+            alert("Turn off Shared mouse and keyboard?", isPresented: isPresented) {
+                Button("Turn Off", role: .destructive) { onConfirm() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(sharedInputOffMessage)
+            }
+        } else {
+            self
+        }
+    }
+}
+
+/// macOS 11 fallback for the confirmation alert. True when the user chose
+/// "Turn Off".
+private func confirmTurningOffSharedInput() -> Bool {
+    let alert = NSAlert()
+    alert.messageText = "Turn off Shared mouse and keyboard?"
+    alert.informativeText = sharedInputOffMessage
+    alert.addButton(withTitle: "Turn Off")
+    alert.addButton(withTitle: "Cancel")
+    alert.buttons.first?.hasDestructiveAction = true
+    return alert.runModal() == .alertFirstButtonReturn
 }
 
 /// The advertised-name editor — kept out of any high-frequency observed

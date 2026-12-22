@@ -4,7 +4,7 @@
 // Mac. The pipeline is the shared StreamReceiver core; this file is only the
 // AppKit shell around it: lifecycle, the video window, cursor drawing, and
 // keeping the machine awake while it serves as a screen. It ships as its own
-// app (OpenSidecarMacReceiver target, macOS 12+) so old Macs can be displays.
+// app (OpenSidecarMacReceiver target, macOS 11+) so old Macs can be displays.
 //
 // Display-only for now: the receiving Mac's keyboard/trackpad are not
 // forwarded to the sender (KVM-style input is a follow-up).
