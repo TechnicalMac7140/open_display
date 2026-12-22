@@ -237,7 +237,13 @@ final class ReceiverController: ObservableObject {
     private func announcePanel(to receiver: StreamReceiver) {
         guard let screen = NSScreen.screens.first else { return }
         let legacyScale = max(screen.backingScaleFactor, 2)
-        let inset = screen.safeAreaInsets.top
+        // safeAreaInsets is macOS 12; no Big Sur Mac has a notch.
+        let inset: CGFloat
+        if #available(macOS 12, *) {
+            inset = screen.safeAreaInsets.top
+        } else {
+            inset = 0
+        }
         let height = screen.frame.height - inset
         let displayID = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")]
             as? CGDirectDisplayID
